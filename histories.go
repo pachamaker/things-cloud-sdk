@@ -225,6 +225,19 @@ type Identifiable interface {
 }
 
 func (h *History) Write(items ...Identifiable) error {
+	return h.write(nil, items...)
+}
+
+// WriteAtAncestor submits a commit against the caller's validated history
+// snapshot. Task7 preflight still runs and must confirm the same history head.
+func (h *History) WriteAtAncestor(ancestor int, items ...Identifiable) error {
+	if ancestor < 0 {
+		return fmt.Errorf("invalid history ancestor %d", ancestor)
+	}
+	return h.write(&ancestor, items...)
+}
+
+func (h *History) write(expectedAncestor *int, items ...Identifiable) error {
 	m := map[string]interface{}{}
 	for _, item := range items {
 		// A non-canonical identifier permanently corrupts the sync
@@ -249,6 +262,9 @@ func (h *History) Write(items ...Identifiable) error {
 		return err
 	}
 	ancestorIndex := h.LatestServerIndex
+	if expectedAncestor != nil {
+		ancestorIndex = *expectedAncestor
+	}
 	if plan.needsPreflight() {
 		checkedHead, err := h.preflightTask7Modifications(plan.modificationTargets)
 		if err != nil {
@@ -256,6 +272,9 @@ func (h *History) Write(items ...Identifiable) error {
 		}
 		// Use the fixed raw-history snapshot head as the commit ancestor. The
 		// method deliberately does not retry if the server rejects the write.
+		if expectedAncestor != nil && checkedHead != *expectedAncestor {
+			return &HTTPError{StatusCode: http.StatusConflict, Status: "Task7 preflight head differs from expected ancestor"}
+		}
 		h.LatestServerIndex = checkedHead
 		ancestorIndex = checkedHead
 	}
