@@ -23,7 +23,10 @@ do not change their shared Task6 discriminator to migrate a writer.
   corresponding date-based scheduling encodings.
 - Updates are sparse: omitted properties remain omitted. Supported operations
   include full-note replacement, ordinary scheduling, relationships, tags,
-  completion/reopening, and recoverable trash/restoration.
+  completion/reopening, and recoverable trash/restoration. Explicit cancellation
+  of an ordinary open to-do uses `ss: 2`, a positive `sp` and a positive `md`.
+  The validator rejects other fields in that cancellation update. The caller
+  checks the task type and state against the ancestor it passes to `WriteAtAncestor`.
 - Direct note-delta writes, recurrence configuration, unsupported properties,
   and Task7 permanent-deletion events are outside this first write contract.
 

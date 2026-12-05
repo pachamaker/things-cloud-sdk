@@ -43,3 +43,29 @@ func TestHistoryWriteRejectsUnverifiedTaskKinds(t *testing.T) {
 		})
 	}
 }
+
+func TestTask7CancellationShape(t *testing.T) {
+	for _, tc := range []struct {
+		name, fields string
+		valid        bool
+	}{
+		{"observed sparse cancellation", `"ss":2,"sp":1793464169.1727569`, true},
+		{"null stop date", `"ss":2,"sp":null`, false},
+		{"zero stop date", `"ss":2,"sp":0`, false},
+		{"missing stop date", `"ss":2`, false},
+		{"also edits title", `"ss":2,"sp":1793464169.1727569,"tt":"title"`, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			id := NewUUID()
+			body := []byte(fmt.Sprintf(`{%q:%s}`, id, task7UpdateBody(tc.fields)))
+			plan, err := validateTaskWrites(body)
+			if tc.valid {
+				if err != nil || !plan.needsPreflight() {
+					t.Fatalf("cancellation must be accepted with preflight, got %v", err)
+				}
+			} else if err == nil {
+				t.Fatal("accepted an unverified cancellation")
+			}
+		})
+	}
+}
