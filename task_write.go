@@ -265,25 +265,26 @@ func validateTask7Modification(p map[string]json.RawMessage) error {
 			return fmt.Errorf("modification st must be 0, 1, or 2")
 		}
 	}
-	if raw, ok := p["ss"]; ok {
-		value, ok := jsonInteger(raw)
-		if !ok || (value != 0 && value != 3) {
-			return fmt.Errorf("modification ss must be 0 or 3")
-		}
-	}
 	ssRaw, hasStatus := p["ss"]
 	spRaw, hasStopDate := p["sp"]
 	if hasStatus != hasStopDate {
 		return fmt.Errorf("modification ss and sp must be written together")
 	}
 	if hasStatus {
-		status, _ := jsonInteger(ssRaw)
+		status, ok := jsonInteger(ssRaw)
+		if !ok || (status != 0 && status != 2 && status != 3) {
+			return fmt.Errorf("modification ss must be 0, 2, or 3")
+		}
 		if status == 0 && !jsonNull(spRaw) {
 			return fmt.Errorf("modification ss 0 requires null sp")
 		}
-		if status == 3 {
+		// The observed cancellation changes exactly ss, sp and md.
+		if status == 2 && len(p) != 3 {
+			return fmt.Errorf("modification ss 2 must only write ss, sp, and md")
+		}
+		if status == 2 || status == 3 {
 			if jsonNull(spRaw) || requiredTimestamp(spRaw, true) != nil {
-				return fmt.Errorf("modification ss 3 requires a positive sp timestamp")
+				return fmt.Errorf("modification ss %d requires a positive sp timestamp", status)
 			}
 		}
 	}
